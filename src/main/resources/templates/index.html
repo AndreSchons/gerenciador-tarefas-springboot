@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Gerenciador de Tarefas</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        form {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            padding: 10px;
+            margin-right: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 200px;
+        }
+
+        button {
+            padding: 10px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        #listaTarefas {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .tarefa-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 250px;
+            position: relative;
+        }
+
+        .tarefa-card.completed {
+            background-color: #d4edda;
+        }
+
+        .tarefa-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+        }
+
+        .tarefa-card p {
+            margin: 0 0 10px 0;
+            color: #555;
+        }
+
+        .tarefa-card button {
+            margin-right: 5px;
+            background-color: #f44336;
+        }
+
+        .tarefa-card button.edit {
+            background-color: #008CBA;
+        }
+
+        .tarefa-card button:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <h1>Gerenciador de Tarefas</h1>
+
+    <form id="formTarefa">
+        <input type="text" id="titulo" placeholder="Título" required>
+        <input type="text" id="descricao" placeholder="Descrição">
+        <button type="submit">Adicionar</button>
+    </form>
+
+    <div id="listaTarefas"></div>
+
+    <script>
+        const form = document.getElementById('formTarefa');
+        const lista = document.getElementById('listaTarefas');
+
+        async function carregarTarefas() {
+            const res = await fetch('/tarefas');
+            const tarefas = await res.json();
+            lista.innerHTML = '';
+
+            tarefas.forEach(t => {
+                const card = document.createElement('div');
+                card.className = 'tarefa-card' + (t.concluida ? ' completed' : '');
+                card.innerHTML = `
+                    <h3>${t.titulo}</h3>
+                    <p>${t.descricao}</p>
+                    <p>Status: ${t.concluida ? 'Concluída ✅' : 'Pendente ⏳'}</p>
+                    <button onclick="deletarTarefa(${t.id})">Deletar</button>
+                    <button class="edit" onclick="editarTarefa(${t.id}, '${t.titulo}', '${t.descricao}', ${t.concluida})">Editar</button>
+                `;
+                lista.appendChild(card);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const titulo = document.getElementById('titulo').value;
+            const descricao = document.getElementById('descricao').value;
+
+            await fetch('/tarefas', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ titulo, descricao, concluida: false })
+            });
+
+            form.reset();
+            carregarTarefas();
+        });
+
+        async function deletarTarefa(id) {
+            await fetch(`/tarefas/${id}`, { method: 'DELETE' });
+            carregarTarefas();
+        }
+
+        async function editarTarefa(id, tituloAtual, descricaoAtual, concluidaAtual) {
+            const novoTitulo = prompt("Novo título:", tituloAtual);
+            const novaDescricao = prompt("Nova descrição:", descricaoAtual);
+            const novaConcluida = confirm("Está concluída?");
+
+            if(novoTitulo !== null && novaDescricao !== null) {
+                await fetch(`/tarefas/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ titulo: novoTitulo, descricao: novaDescricao, concluida: novaConcluida })
+                });
+                carregarTarefas();
+            }
+        }
+
+        carregarTarefas();
+    </script>
+</body>
+</html>
